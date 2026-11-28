@@ -21,6 +21,96 @@ from app.core.security import login_required
 bp = Blueprint("auctions", __name__, template_folder="templates")
 
 
+# Columns owned/read by Branch_B. Status and winner belong to Branch_C.
+AUCTION_COLUMNS = (
+    "id, seller_id, winner_user_id, title, description, "
+    "starting_price, is_public, status, ends_at, created_at"
+)
+
+
+# ---------------------------------------------------------------------------
+# Small shared helpers
+# ---------------------------------------------------------------------------
+def fetch_auction(auction_id):
+    """Return one auction row as a dict, or None if it does not exist."""
+    with get_db().cursor(DictCursor) as cursor:
+        cursor.execute(
+            "SELECT " + AUCTION_COLUMNS + " FROM auctions WHERE id = %s",
+            (auction_id,),
+        )
+        return cursor.fetchone()
+
+
+def is_admin(user_id):
+    """Return True only if this user exists and has the admin role."""
+    with get_db().cursor(DictCursor) as cursor:
+        cursor.execute("SELECT role FROM users WHERE id = %s", (user_id,))
+        row = cursor.fetchone()
+    return row is not None and row["role"] == "admin"
+
+
+def read_auction_form():
+    """Validate the New/Edit form fields.
+
+    Returns (values, None) when valid, or (None, error_message) when not.
+    """
+    title = request.form.get("title", "").strip()
+    description = request.form.get("description", "").strip()
+    price_text = request.form.get("starting_price", "").strip()
+    ends_text = request.form.get("ends_at", "").strip()
+    is_public_value = request.form.get("is_public")
+
+    if not title or len(title) > 120:
+        return None, "Title must contain 1 to 120 characters."
+
+    if not description or len(description) > 10000:
+        return None, "Description must contain 1 to 10000 characters."
+
+    # Use Decimal for money, never float.
+    try:
+        starting_price = Decimal(price_text)
+    except (InvalidOperation, ValueError):
+        return None, "Enter a valid starting price."
+
+    if (
+        not starting_price.is_finite()
+        or starting_price < Decimal("0")
+        or starting_price > Decimal("99999999.99")
+        or starting_price.as_tuple().exponent < -2
+    ):
+        return None, (
+            "Price must be between 0 and 99999999.99 EUR, "
+            "with up to two decimal places."
+        )
+
+    # The datetime-local input sends a UTC date/time without a timezone.
+    try:
+        ends_at = datetime.strptime(ends_text, "%Y-%m-%dT%H:%M")
+    except ValueError:
+        return None, "Enter a valid end date and time."
+
+    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    if ends_at <= now_utc:
+        return None, "End date must be in the future (UTC)."
+
+    # A missing checkbox means a private auction.
+    if is_public_value not in (None, "1"):
+        return None, "Invalid visibility selection."
+
+    is_public = 1 if is_public_value == "1" else 0
+
+    return {
+        "title": title,
+        "description": description,
+        "starting_price": starting_price,
+        "is_public": is_public,
+        "ends_at": ends_at,
+    }, None
+
+
+# ---------------------------------------------------------------------------
+# List and search
+# ---------------------------------------------------------------------------
 @bp.get("/auctions")
 def list_auctions():
     q = request.args.get("q", "").strip()
@@ -29,8 +119,9 @@ def list_auctions():
         "FROM auctions WHERE is_public = TRUE"
     )
     if q:
-        # INTENTIONALLY VULNERABLE: local CSE423 SQL injection demonstration.
-        # Preserve the vulnerable snapshot before replacing this with parameters.
+        # INTENTIONALLY VULNERABLE (#1 SQL Injection): the search term is
+        # concatenated as text, so a crafted query can bypass is_public and
+        # expose PRIVATE_DEMO_01. The secure version uses a parameter instead.
         sql += " AND title LIKE '%" + q + "%'"
     sql += " ORDER BY created_at DESC, id DESC"
 
@@ -52,18 +143,40 @@ def list_auctions():
     return render_template("auctions/list.html", auctions=auctions, q=q)
 
 
+# ---------------------------------------------------------------------------
+# Details
+# ---------------------------------------------------------------------------
+@bp.get("/auctions/<int:auction_id>")
+def auction_details(auction_id):
+    auction = fetch_auction(auction_id)
+    if auction is None:
+        abort(404)
+
+    viewer_id = session.get("user_id")
+    owner_or_admin = viewer_id is not None and (
+        viewer_id == auction["seller_id"] or is_admin(viewer_id)
+    )
+
+    # A private auction is only visible to its seller or an admin. Everyone
+    # else gets 404 so its existence is not leaked. (The SQL Injection demo is
+    # the only intended way the hidden listing shows up in search.)
+    if not auction["is_public"] and not owner_or_admin:
+        abort(404)
+
+    return render_template(
+        "auctions/detail.html",
+        auction=auction,
+        can_edit=owner_or_admin,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Create
+# ---------------------------------------------------------------------------
 @bp.get("/auctions/new")
 @login_required
 def new_auction():
     return render_template("auctions/new.html", form={})
-
-
-def create_error(message):
-    return render_template(
-        "auctions/new.html",
-        error=message,
-        form=request.form,
-    ), 400
 
 
 @bp.post("/auctions")
@@ -83,55 +196,13 @@ def create_auction():
     if user is None:
         abort(403)
 
-    title = request.form.get("title", "").strip()
-    description = request.form.get("description", "").strip()
-    price_text = request.form.get("starting_price", "").strip()
-    ends_text = request.form.get("ends_at", "").strip()
-    is_public_value = request.form.get("is_public")
+    values, error = read_auction_form()
+    if error is not None:
+        return render_template(
+            "auctions/new.html", error=error, form=request.form
+        ), 400
 
-    # Validate title and description.
-    if not title or len(title) > 120:
-        return create_error("Title must contain 1 to 120 characters.")
-
-    if not description or len(description) > 10000:
-        return create_error("Description must contain 1 to 10000 characters.")
-
-    # Validate price using Decimal instead of float.
-    try:
-        starting_price = Decimal(price_text)
-    except (InvalidOperation, ValueError):
-        return create_error("Enter a valid starting price.")
-
-    if (
-        not starting_price.is_finite()
-        or starting_price < Decimal("0")
-        or starting_price > Decimal("99999999.99")
-        or starting_price.as_tuple().exponent < -2
-    ):
-        return create_error(
-            "Price must be between 0 and 99999999.99 EUR, "
-            "with up to two decimal places."
-        )
-
-    # The datetime-local form sends a UTC date/time without timezone.
-    try:
-        ends_at = datetime.strptime(ends_text, "%Y-%m-%dT%H:%M")
-    except ValueError:
-        return create_error("Enter a valid end date and time.")
-
-    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
-
-    if ends_at <= now_utc:
-        return create_error("End date must be in the future (UTC).")
-
-    # Missing checkbox means private auction.
-    if is_public_value not in (None, "1"):
-        return create_error("Invalid visibility selection.")
-
-    is_public = 1 if is_public_value == "1" else 0
-
-    # Only the Auctions module's fields are written.
-    # Status and winner are managed by Branch_C.
+    # Only Branch_B fields are written. status/winner stay at their defaults.
     try:
         with connection.cursor() as cursor:
             cursor.execute(
@@ -143,11 +214,75 @@ def create_auction():
                 """,
                 (
                     user_id,
-                    title,
-                    description,
-                    starting_price,
-                    is_public,
-                    ends_at,
+                    values["title"],
+                    values["description"],
+                    values["starting_price"],
+                    values["is_public"],
+                    values["ends_at"],
+                ),
+            )
+            new_id = cursor.lastrowid
+        connection.commit()
+    except MySQLError:
+        connection.rollback()
+        raise
+
+    return redirect(url_for("auctions.auction_details", auction_id=new_id))
+
+
+# ---------------------------------------------------------------------------
+# Edit (seller or admin only)
+# ---------------------------------------------------------------------------
+@bp.route("/auctions/<int:auction_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_auction(auction_id):
+    connection = get_db()
+    auction = fetch_auction(auction_id)
+    if auction is None:
+        abort(404)
+
+    # Access control is checked on the server, never from a hidden field.
+    user_id = session["user_id"]
+    if user_id != auction["seller_id"] and not is_admin(user_id):
+        abort(403)
+
+    if request.method == "GET":
+        prefill = {
+            "title": auction["title"],
+            "description": auction["description"],
+            "starting_price": "%.2f" % auction["starting_price"],
+            "ends_at": auction["ends_at"].strftime("%Y-%m-%dT%H:%M"),
+            "is_public": "1" if auction["is_public"] else "",
+        }
+        return render_template(
+            "auctions/edit.html", auction=auction, form=prefill
+        )
+
+    values, error = read_auction_form()
+    if error is not None:
+        return render_template(
+            "auctions/edit.html",
+            auction=auction,
+            form=request.form,
+            error=error,
+        ), 400
+
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE auctions
+                   SET title = %s, description = %s, starting_price = %s,
+                       is_public = %s, ends_at = %s
+                 WHERE id = %s
+                """,
+                (
+                    values["title"],
+                    values["description"],
+                    values["starting_price"],
+                    values["is_public"],
+                    values["ends_at"],
+                    auction_id,
                 ),
             )
         connection.commit()
@@ -155,5 +290,4 @@ def create_auction():
         connection.rollback()
         raise
 
-    # Details route will be implemented in the next stage.
-    return redirect(url_for("auctions.list_auctions"))
+    return redirect(url_for("auctions.auction_details", auction_id=auction_id))

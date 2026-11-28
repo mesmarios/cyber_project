@@ -237,6 +237,15 @@
         overflow-wrap: anywhere;
     }
 
+    .card-content h3 a {
+        color: #17243a;
+        text-decoration: none;
+    }
+
+    .card-content h3 a:hover {
+        color: #2563eb;
+    }
+
     .price-label {
         color: #64748b;
         font-size: 13px;
@@ -303,9 +312,9 @@
         <a class="brand" href="{{ url_for('auctions.list_auctions') }}">
             Student<span>Auctions.</span>
         </a>
-        <span class="header-label">
-            Student Marketplace
-        </span>
+        <a class="header-label" href="{{ url_for('auctions.new_auction') }}">
+            + New auction
+        </a>
     </div>
 </header>
 
@@ -379,7 +388,11 @@
                     </div>
 
                     <div class="card-content">
-                        <h3>{{ auction.title }}</h3>
+                        <h3>
+                            <a href="{{ url_for('auctions.auction_details', auction_id=auction.id) }}">
+                                {{ auction.title }}
+                            </a>
+                        </h3>
 
                         <div class="price-label">
                             Starting price

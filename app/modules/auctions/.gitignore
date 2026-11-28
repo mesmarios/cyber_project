@@ -1,0 +1,3 @@
+# Internal planning / reference docs stay local — never commit them.
+reference/
+*.pdf
