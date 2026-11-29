@@ -1,9 +1,10 @@
 import os
 
-from flask import Flask
+from flask import Flask, redirect
 from pymysql import MySQLError
 
 from .core.database import close_db, get_db
+from .core.security import current_user
 from .modules.auctions.routes import bp as auctions
 from .modules.auth.routes import bp as auth
 from .modules.bids.routes import bp as bids
@@ -27,6 +28,15 @@ def create_app():
     app.teardown_appcontext(close_db)
     for blueprint in (auth, auctions, bids, profiles):
         app.register_blueprint(blueprint)
+
+    @app.context_processor
+    def inject_nav_user():
+        # Used by the shared navigation bar in base.html.
+        return {"nav_user": current_user()}
+
+    @app.get("/")
+    def home():
+        return redirect("/auctions")
 
     @app.get("/health")
     def health():

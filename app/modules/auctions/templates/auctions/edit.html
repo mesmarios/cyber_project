@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Auction | Student Auctions{% endblock %}
+
+{% block head %}
+<style>
+    body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        color: #182b3a;
+        background: #f4f6f8;
+    }
+
+    .auction-form-page {
+        max-width: 680px;
+        margin: 40px auto;
+        padding: 0 20px;
+    }
+
+    .auction-form {
+        display: grid;
+        gap: 18px;
+        margin-top: 24px;
+        padding: 24px;
+        background: white;
+        border: 1px solid #d7dfe5;
+        border-radius: 6px;
+    }
+
+    .form-field label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+
+    .form-field input,
+    .form-field textarea {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 11px;
+        border: 1px solid #718096;
+        border-radius: 4px;
+        font: inherit;
+    }
+
+    .form-field textarea {
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    .checkbox-field {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .checkbox-field input { width: auto; }
+    .checkbox-field label { font-weight: 600; }
+
+    .submit-button {
+        background: #165d8d;
+        color: white;
+        padding: 12px 20px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font: inherit;
+    }
+
+    .error {
+        color: #912323;
+        background: #fff1f1;
+        border: 1px solid #e6b8b8;
+        padding: 12px;
+        border-radius: 4px;
+    }
+
+    a { color: #165d8d; }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="auction-form-page">
+    <h1>Edit Auction</h1>
+    <p>Update the details of your item. All times are UTC.</p>
+
+    {% if error %}
+        <p class="error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <form class="auction-form"
+          action="{{ url_for('auctions.edit_auction', auction_id=auction.id) }}"
+          method="post">
+
+        <div class="form-field">
+            <label for="title">Title</label>
+            <input
+                type="text"
+                id="title"
+                name="title"
+                maxlength="120"
+                value="{{ form.get('title', '') }}"
+                required
+            >
+        </div>
+
+        <div class="form-field">
+            <label for="description">Description</label>
+            <textarea
+                id="description"
+                name="description"
+                maxlength="10000"
+                required
+            >{{ form.get('description', '') }}</textarea>
+        </div>
+
+        <div class="form-field">
+            <label for="starting_price">Starting Price (EUR)</label>
+            <input
+                type="number"
+                id="starting_price"
+                name="starting_price"
+                min="0"
+                max="99999999.99"
+                step="0.01"
+                value="{{ form.get('starting_price', '') }}"
+                required
+            >
+        </div>
+
+        <div class="form-field">
+            <label for="ends_at">End Date and Time (UTC)</label>
+            <input
+                type="datetime-local"
+                id="ends_at"
+                name="ends_at"
+                value="{{ form.get('ends_at', '') }}"
+                required
+            >
+        </div>
+
+        <div class="checkbox-field">
+            <input
+                type="checkbox"
+                id="is_public"
+                name="is_public"
+                value="1"
+                {% if form.get('is_public') == '1' %}checked{% endif %}
+            >
+            <label for="is_public">Public Auction</label>
+        </div>
+
+        <button class="submit-button" type="submit">Save Changes</button>
+    </form>
+
+    <p>
+        <a href="{{ url_for('auctions.auction_details', auction_id=auction.id) }}">
+            Cancel
+        </a>
+    </p>
+</main>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Settings | Student Auctions{% endblock %}
+{% block content %}
+<section class="card">
+    <h1>Delivery address</h1>
+    <p class="muted">You have one current delivery address.</p>
+
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+    {% if address and address.get('updated_at') %}
+        <p class="muted">Last updated: {{ address.updated_at }} UTC</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('profiles.update_address') }}" class="stack">
+        <label for="line1">Address line</label>
+        <input id="line1" name="line1" maxlength="180"
+               value="{{ address.line1 if address else '' }}" required>
+
+        <label for="city">City</label>
+        <input id="city" name="city" maxlength="80"
+               value="{{ address.city if address else '' }}" required>
+
+        <label for="postal_code">Postal code</label>
+        <input id="postal_code" name="postal_code" maxlength="20"
+               value="{{ address.postal_code if address else '' }}" required>
+
+        <button type="submit">Save address</button>
+    </form>
+</section>
+{% endblock %}

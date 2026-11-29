@@ -4,9 +4,31 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Student Auctions{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
     {% block head %}{% endblock %}
 </head>
 <body>
+    <nav class="navbar">
+        <a class="nav-brand" href="/">Student Auctions</a>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="{{ url_for('auctions.list_auctions') }}">Auctions</a>
+            <a href="{{ url_for('auctions.new_auction') }}">New Auction</a>
+            {% if nav_user %}
+                <a href="{{ url_for('profiles.settings') }}">Settings</a>
+                <a href="{{ url_for('auth.me') }}">My Account</a>
+                {% if nav_user.role == 'admin' %}
+                    <a href="{{ url_for('profiles.admin_dashboard') }}">Admin</a>
+                {% endif %}
+                <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout">
+                    <button type="submit">Logout ({{ nav_user.username }})</button>
+                </form>
+            {% else %}
+                <a href="{{ url_for('auth.login_form') }}">Login</a>
+                <a href="{{ url_for('auth.register_form') }}">Register</a>
+            {% endif %}
+        </div>
+    </nav>
     <main>
         {% block content %}{% endblock %}
     </main>

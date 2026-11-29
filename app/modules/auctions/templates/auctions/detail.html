@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}{{ auction.title }} | Student Auctions{% endblock %}
+
+{% block head %}
+<style>
+    body {
+        margin: 0;
+        background: #f4f6f8;
+        color: #182b3a;
+        font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    .detail-page {
+        max-width: 760px;
+        margin: 40px auto;
+        padding: 0 20px;
+    }
+
+    .back-link {
+        color: #165d8d;
+        text-decoration: none;
+        font-size: 14px;
+    }
+
+    .detail-card {
+        margin-top: 16px;
+        padding: 28px;
+        background: white;
+        border: 1px solid #d7dfe5;
+        border-radius: 8px;
+    }
+
+    .detail-card h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+        overflow-wrap: anywhere;
+    }
+
+    .status-badge {
+        display: inline-block;
+        border-radius: 20px;
+        padding: 5px 12px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .status-open { background: #dcfce7; color: #166534; }
+    .status-closed { background: #e2e8f0; color: #475569; }
+
+    .price {
+        margin: 20px 0;
+        color: #1d4ed8;
+        font-size: 30px;
+        font-weight: 800;
+    }
+
+    .meta {
+        color: #52627a;
+        font-size: 14px;
+        margin: 6px 0;
+    }
+
+    .description {
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid #edf0f5;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+    }
+
+    .actions {
+        margin-top: 26px;
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .button {
+        display: inline-block;
+        padding: 11px 18px;
+        border-radius: 6px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .button-primary { background: #165d8d; color: white; }
+    .button-secondary { background: #e7edf2; color: #165d8d; }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="detail-page">
+
+    <a class="back-link" href="{{ url_for('auctions.list_auctions') }}">
+        &larr; Back to auctions
+    </a>
+
+    <article class="detail-card">
+        <span class="status-badge {% if auction.status == 'open' %}status-open{% else %}status-closed{% endif %}">
+            {{ auction.status|capitalize }}
+        </span>
+
+        <h1>{{ auction.title }}</h1>
+
+        <div class="price">
+            {{ '%.2f'|format(auction.starting_price) }} EUR
+        </div>
+
+        <p class="meta">
+            Ends:
+            <time datetime="{{ auction.ends_at.isoformat() }}Z">
+                {{ auction.ends_at.strftime('%d/%m/%Y %H:%M') }} UTC
+            </time>
+        </p>
+
+        {% if not auction.is_public %}
+            <p class="meta">Visibility: private</p>
+        {% endif %}
+
+        <div class="description">
+            {# INTENTIONALLY VULNERABLE (#3 Stored XSS): the description is
+               rendered as raw HTML with |safe, so stored <script> runs in the
+               viewer's browser. The secure version drops |safe and lets Jinja
+               escape the text. #}
+            {{ auction.description|safe }}
+        </div>
+
+        <div class="actions">
+            <a class="button button-primary"
+               href="/auctions/{{ auction.id }}/bids">
+                View bids
+            </a>
+            {% if can_edit %}
+                <a class="button button-secondary"
+                   href="{{ url_for('auctions.edit_auction', auction_id=auction.id) }}">
+                    Edit auction
+                </a>
+            {% endif %}
+        </div>
+    </article>
+
+</main>
+{% endblock %}

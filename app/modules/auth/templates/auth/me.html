@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}My Account | Student Auctions{% endblock %}
+{% block content %}
+<section class="card">
+    <h1>My account</h1>
+    <dl class="details">
+        <dt>Username</dt><dd>{{ user.username }}</dd>
+        <dt>Student ID</dt><dd>{{ user.student_id }}</dd>
+        <dt>Email</dt><dd>{{ user.email }}</dd>
+        <dt>Role</dt><dd>{{ user.role }}</dd>
+        <dt>Status</dt><dd>{{ 'active' if user.is_active else 'inactive' }}</dd>
+        <dt>Member since</dt><dd>{{ user.created_at }} UTC</dd>
+    </dl>
+    <p><a href="{{ url_for('profiles.settings') }}">Manage delivery address</a></p>
+</section>
+{% endblock %}

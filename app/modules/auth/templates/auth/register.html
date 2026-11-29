@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Register | Student Auctions{% endblock %}
+{% block content %}
+<section class="card">
+    <h1>Create your account</h1>
+    <p class="muted">Registration is open only to approved students.</p>
+
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+    <form method="post" action="{{ url_for('auth.register') }}" class="stack">
+        <label for="student_id">Student ID</label>
+        <input id="student_id" name="student_id" maxlength="12"
+               value="{{ form.get('student_id', '') }}" required>
+
+        <label for="username">Username</label>
+        <input id="username" name="username" maxlength="50"
+               value="{{ form.get('username', '') }}" required>
+
+        <label for="email">University email</label>
+        <input id="email" name="email" type="email" maxlength="160"
+               value="{{ form.get('email', '') }}" required>
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" minlength="8" required>
+
+        <button type="submit">Register</button>
+    </form>
+
+    <p>Already registered? <a href="{{ url_for('auth.login_form') }}">Sign in</a>.</p>
+</section>
+{% endblock %}

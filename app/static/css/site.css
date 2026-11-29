@@ -1,0 +1,115 @@
+:root { --ink: #17243a; --muted: #64748b; --blue: #2563eb; --line: #e3e8f0; }
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background: #f5f7fb;
+}
+
+.navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 14px 24px;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+}
+
+.nav-brand {
+    font-weight: 800;
+    font-size: 18px;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.nav-links a {
+    color: #334155;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.nav-links a:hover { color: var(--blue); }
+
+.nav-logout { margin: 0; }
+
+.nav-logout button {
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    color: #334155;
+}
+
+main { padding: 0; }
+
+.card {
+    max-width: 640px;
+    margin: 36px auto;
+    padding: 28px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.card h1 { margin-top: 0; }
+
+.muted { color: var(--muted); font-size: 14px; }
+
+.stack { display: grid; gap: 14px; margin: 20px 0; }
+
+.stack label { font-weight: 600; font-size: 14px; }
+
+.stack input {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font: inherit;
+}
+
+.stack button, .card button[type="submit"] {
+    justify-self: start;
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 22px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.error {
+    color: #991b1b;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    padding: 12px;
+    border-radius: 8px;
+}
+
+.details { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; }
+.details dt { font-weight: 600; color: var(--muted); }
+.details dd { margin: 0; }
+
+.stats { list-style: none; padding: 0; display: flex; gap: 24px; flex-wrap: wrap; }
+.stats li { background: #eef2ff; border-radius: 10px; padding: 16px 22px; }
+.stats strong { font-size: 24px; display: block; }
+
+.grid { border-collapse: collapse; width: 100%; }
+.grid th, .grid td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; font-size: 14px; }
+.grid th { background: #f1f5f9; }
