@@ -13,6 +13,8 @@ ADMIN_ID = 1
 GIORGOS_ID = 15
 MARIA_ID = 16
 ATTACKER_ORIGIN = "http://localhost:8081"
+CSRF_SESSION_KEY = "profiles_csrf_token"
+TEST_TOKEN = "profiles-test-token"
 
 
 class ProfilesTestCase(unittest.TestCase):
@@ -56,12 +58,19 @@ class ProfilesTestCase(unittest.TestCase):
                     (user_id, *row),
                 )
 
-    def client_for(self, user_id):
+    def client_for(self, user_id, token=TEST_TOKEN):
         client = self.app.test_client()
         # Auth (Branch_A) stores users.id in this same session key after login.
         with client.session_transaction() as session:
             session["user_id"] = user_id
+            if token is not None:
+                session[CSRF_SESSION_KEY] = token
         return client
+
+    def post_address(self, client, data, token=TEST_TOKEN, **kwargs):
+        if token is not None:
+            data = {**data, "csrf_token": token}
+        return client.post("/settings/address", data=data, **kwargs)
 
 
 class SettingsTests(ProfilesTestCase):
@@ -85,9 +94,8 @@ class SettingsTests(ProfilesTestCase):
 
     def test_update_changes_session_users_address(self):
         client = self.client_for(MARIA_ID)
-        response = client.post(
-            "/settings/address",
-            data={"line1": "30 New Road", "city": "Larnaca", "postal_code": "6010"},
+        response = self.post_address(
+            client, {"line1": "30 New Road", "city": "Larnaca", "postal_code": "6010"}
         )
         self.assertEqual(response.status_code, 303)
         self.assertEqual(self.address(MARIA_ID), ("30 New Road", "Larnaca", "6010"))
@@ -96,23 +104,18 @@ class SettingsTests(ProfilesTestCase):
         self.assertIn("30 New Road, Larnaca 6010", page)
 
     def test_form_user_id_is_ignored(self):
-        self.client_for(GIORGOS_ID).post(
-            "/settings/address",
-            data={"user_id": MARIA_ID, "line1": "1 Fake St", "city": "Paphos", "postal_code": "8000"},
+        self.post_address(
+            self.client_for(GIORGOS_ID),
+            {"user_id": MARIA_ID, "line1": "1 Fake St", "city": "Paphos", "postal_code": "8000"},
         )
         self.assertEqual(self.address(MARIA_ID), self.original[MARIA_ID])
         self.assertEqual(self.address(GIORGOS_ID), ("1 Fake St", "Paphos", "8000"))
 
     def test_upsert_creates_address_when_missing(self):
         self.query("DELETE FROM addresses WHERE user_id = %s", (ADMIN_ID,))
-        self.client_for(ADMIN_ID).post(
-            "/settings/address",
-            data={"line1": "1 Admin Way", "city": "Nicosia", "postal_code": "1000"},
-        )
-        self.client_for(ADMIN_ID).post(
-            "/settings/address",
-            data={"line1": "2 Admin Way", "city": "Nicosia", "postal_code": "1000"},
-        )
+        client = self.client_for(ADMIN_ID)
+        self.post_address(client, {"line1": "1 Admin Way", "city": "Nicosia", "postal_code": "1000"})
+        self.post_address(client, {"line1": "2 Admin Way", "city": "Nicosia", "postal_code": "1000"})
         rows = self.query("SELECT line1 FROM addresses WHERE user_id = %s", (ADMIN_ID,))
         self.assertEqual(rows, (("2 Admin Way",),))
 
@@ -124,16 +127,13 @@ class SettingsTests(ProfilesTestCase):
             {"line1": "20 Example Street", "city": "Limassol"},
         ):
             with self.subTest(data=data):
-                response = self.client_for(MARIA_ID).post("/settings/address", data=data)
+                response = self.post_address(self.client_for(MARIA_ID), data)
                 self.assertEqual(response.status_code, 400)
                 self.assertEqual(self.address(MARIA_ID), self.original[MARIA_ID])
 
     def test_address_output_is_escaped(self):
         client = self.client_for(MARIA_ID)
-        client.post(
-            "/settings/address",
-            data={"line1": "<b>bold</b>", "city": "Limassol", "postal_code": "3010"},
-        )
+        self.post_address(client, {"line1": "<b>bold</b>", "city": "Limassol", "postal_code": "3010"})
         page = client.get("/settings").get_data(as_text=True)
         self.assertIn("&lt;b&gt;bold&lt;/b&gt;", page)
         self.assertNotIn("<b>bold</b>", page)
@@ -175,25 +175,60 @@ class AdminTests(ProfilesTestCase):
         self.assertIn("20 Example Street", page)
 
 
-class CsrfVulnerableTests(ProfilesTestCase):
-    """Documents vulnerability #4 in the VULNERABLE version.
+class CsrfProtectionTests(ProfilesTestCase):
+    """Vulnerability #4 fixed: the same forged request as the PoC is rejected."""
 
-    A cross-site form POST (no token, foreign Origin) still changes the
-    address. In the secure version this test is replaced by one expecting 403.
-    """
+    FORGED = {"line1": "CSRF PoC - 1 Attacker Road", "city": "Attackerville", "postal_code": "6666"}
+    CROSS_SITE = {"Origin": ATTACKER_ORIGIN, "Referer": ATTACKER_ORIGIN + "/csrf_poc.html"}
 
-    def test_cross_site_post_without_token_changes_address(self):
-        response = self.client_for(MARIA_ID).post(
-            "/settings/address",
-            data={"line1": "CSRF was here", "city": "Limassol", "postal_code": "3010"},
-            headers={"Origin": ATTACKER_ORIGIN, "Referer": ATTACKER_ORIGIN + "/csrf_poc.html"},
+    def assert_rejected(self, response):
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.address(MARIA_ID), self.original[MARIA_ID])
+
+    def test_poc_request_without_token_is_rejected(self):
+        client = self.client_for(MARIA_ID)
+        self.assert_rejected(self.post_address(client, self.FORGED, token=None, headers=self.CROSS_SITE))
+
+    def test_wrong_token_is_rejected(self):
+        client = self.client_for(MARIA_ID)
+        self.assert_rejected(self.post_address(client, self.FORGED, token="guessed-value"))
+
+    def test_empty_token_is_rejected_even_without_session_token(self):
+        client = self.client_for(MARIA_ID, token=None)
+        self.assert_rejected(self.post_address(client, self.FORGED, token=""))
+
+    def test_token_from_another_session_is_rejected(self):
+        attacker = self.client_for(GIORGOS_ID, token=None)
+        attacker.get("/settings")
+        with attacker.session_transaction() as session:
+            attacker_token = session[CSRF_SESSION_KEY]
+        victim = self.client_for(MARIA_ID, token=None)
+        victim.get("/settings")
+        self.assert_rejected(self.post_address(victim, self.FORGED, token=attacker_token))
+
+    def test_settings_form_carries_session_token(self):
+        client = self.client_for(MARIA_ID, token=None)
+        page = client.get("/settings").get_data(as_text=True)
+        with client.session_transaction() as session:
+            token = session[CSRF_SESSION_KEY]
+        self.assertGreaterEqual(len(token), 32)
+        self.assertIn(f'name="csrf_token" value="{token}"', page)
+
+    def test_real_form_submission_still_works(self):
+        client = self.client_for(MARIA_ID, token=None)
+        client.get("/settings")
+        with client.session_transaction() as session:
+            token = session[CSRF_SESSION_KEY]
+        response = self.post_address(
+            client, {"line1": "30 New Road", "city": "Larnaca", "postal_code": "6010"}, token=token
         )
         self.assertEqual(response.status_code, 303)
-        self.assertEqual(self.address(MARIA_ID)[0], "CSRF was here")
+        self.assertEqual(self.address(MARIA_ID), ("30 New Road", "Larnaca", "6010"))
 
-    def test_settings_form_has_no_csrf_token(self):
-        page = self.client_for(MARIA_ID).get("/settings").get_data(as_text=True)
-        self.assertNotIn("csrf_token", page)
+    def test_token_is_checked_before_validation(self):
+        client = self.client_for(MARIA_ID)
+        response = self.post_address(client, {"line1": ""}, token=None)
+        self.assertEqual(response.status_code, 403)
 
 
 if __name__ == "__main__":

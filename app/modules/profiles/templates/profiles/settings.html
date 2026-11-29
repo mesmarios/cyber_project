@@ -18,8 +18,9 @@
 
 <section>
     <h2>Change address</h2>
-    {# VULNERABLE (#4 CSRF): no anti-CSRF token in this form. #}
+    {# SECURE (#4 CSRF fix): session-bound token checked by the server. #}
     <form method="post" action="{{ url_for('profiles.update_address') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <p>
             <label for="line1">Address line</label><br>
             <input id="line1" name="line1" maxlength="180" required value="{{ form.line1 if form else '' }}">

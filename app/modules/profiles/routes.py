@@ -9,6 +9,8 @@ Routes (contracts/api.md):
 Only this module writes the `addresses` table. Every other table is read only.
 """
 
+import hmac
+import secrets
 from functools import wraps
 
 from flask import Blueprint, abort, redirect, render_template, request, session, url_for
@@ -21,6 +23,7 @@ from app.core.security import login_required
 bp = Blueprint("profiles", __name__, template_folder="templates")
 
 FIELD_LIMITS = {"line1": 180, "city": 80, "postal_code": 20}
+CSRF_SESSION_KEY = "profiles_csrf_token"
 
 
 # ---------------------------------------------------------------------------
@@ -50,6 +53,36 @@ def admin_required(view):
     return wrapped_view
 
 
+def csrf_token():
+    """Per-session anti-CSRF token (synchronizer token pattern).
+
+    It is created once, kept in the signed Flask session and rendered as a
+    hidden field. Another origin cannot read it, so it cannot forge the form.
+    """
+    token = session.get(CSRF_SESSION_KEY)
+    if token is None:
+        token = secrets.token_urlsafe(32)
+        session[CSRF_SESSION_KEY] = token
+    return token
+
+
+def csrf_token_is_valid():
+    expected = session.get(CSRF_SESSION_KEY)
+    submitted = request.form.get("csrf_token", "")
+    return bool(expected) and hmac.compare_digest(expected, submitted)
+
+
+def render_settings(current, form, status=200, **context):
+    page = render_template(
+        "profiles/settings.html",
+        current=current,
+        form=form,
+        csrf_token=csrf_token(),
+        **context,
+    )
+    return page, status
+
+
 def load_address(user_id):
     with get_db().cursor(DictCursor) as cursor:
         cursor.execute(
@@ -75,21 +108,22 @@ def validate_address(form):
 def settings():
     address = load_address(session["user_id"])
     saved = request.args.get("saved") == "1"
-    return render_template("profiles/settings.html", current=address, form=address, saved=saved)
+    return render_settings(address, address, saved=saved)
 
 
 @bp.post("/settings/address")
 @login_required
 def update_address():
-    # INTENTIONALLY VULNERABLE (#4 CSRF): the request only needs the session
-    # cookie. There is no anti-CSRF token, so a page on another origin
-    # (e.g. http://localhost:8081) can submit this form on the victim's behalf.
+    # SECURE (#4 CSRF fix): reject the request before any change unless it
+    # carries the token bound to this session. A forged form from another
+    # origin (e.g. http://localhost:8081) has the cookie but not the token.
+    if not csrf_token_is_valid():
+        abort(403)
+
     values, error = validate_address(request.form)
     if error:
         current = load_address(session["user_id"])
-        return render_template(
-            "profiles/settings.html", current=current, form=values, error=error
-        ), 400
+        return render_settings(current, values, status=400, error=error)
 
     # The address always belongs to the session user. Any user_id field sent
     # in the form is ignored.

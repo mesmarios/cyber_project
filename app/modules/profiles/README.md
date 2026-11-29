@@ -19,8 +19,12 @@
 
 ## Ευπάθεια #4: CSRF
 
-- **Vulnerable:** το `POST /settings/address` δεν ελέγχει anti-CSRF token. Δες [`pocs/profiles/`](../../../pocs/profiles/README.md).
-- **Secure:** token συνδεδεμένο με το session, κρυφό πεδίο στη φόρμα και έλεγχος στον server πριν από κάθε αλλαγή.
+- **Vulnerable** (commit `c4d46e8`): το `POST /settings/address` δεν ελέγχει anti-CSRF token.
+- **Secure** (τρέχων κώδικας): τυχαίο token ανά session (`profiles_csrf_token`), κρυφό πεδίο
+  `csrf_token` στη φόρμα, σύγκριση με `hmac.compare_digest` πριν από κάθε αλλαγή, αλλιώς `403`.
+
+PoC και βήματα: [`pocs/profiles/README.md`](../../../pocs/profiles/README.md).
+Κείμενο για το report: [`pocs/profiles/REPORT.md`](../../../pocs/profiles/REPORT.md).
 
 ## Tests
 
