@@ -69,5 +69,17 @@ docker compose exec -T db sh -ec 'MYSQL_PWD="$MARIADB_PASSWORD" mariadb -u"$MARI
 
 ## Screenshots
 
-Αποθήκευσε τα στιγμιότυπα σε αυτόν τον φάκελο:
-`vulnerable_before.png`, `vulnerable_after.png`, `secure_before.png`, `secure_after.png`.
+Στον φάκελο [`screenshots/`](screenshots/). Τραβήχτηκαν με Microsoft Edge πάνω στο ενωμένο app
+(`Branch_Teliko` + profiles του Branch_D), με πραγματικό login της `maria`. Η χρωματιστή μπάρα στο κάτω
+μέρος είναι σχόλιο που προστέθηκε κατά τη λήψη: URL, έκδοση και αποτέλεσμα.
+
+| Αρχείο | Τι δείχνει |
+| --- | --- |
+| `vulnerable_before.png` | Η διεύθυνση της Maria πριν: `20 Example Street, Limassol 3010` |
+| `vulnerable_poc_page.png` | Η σελίδα του επιτιθέμενου στο `:8081`. Το πλαστό POST πήρε **HTTP 303** |
+| `vulnerable_after.png` | Η διεύθυνση άλλαξε σε `CSRF PoC - 1 Attacker Road, Attackerville 6666` |
+| `secure_before.png` | Η διεύθυνση πριν, στη secure έκδοση |
+| `secure_poc_page.png` | Η ίδια σελίδα. Το πλαστό POST πήρε **HTTP 403** |
+| `secure_after.png` | Η διεύθυνση έμεινε `20 Example Street, Limassol 3010` |
+| `admin_as_user_403.png` | Ο `giorgos` ανοίγει το `/admin` και παίρνει **403** |
+| `admin_as_admin_200.png` | Ο `admin` βλέπει το dashboard (**200**) |

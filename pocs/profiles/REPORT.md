@@ -73,8 +73,8 @@ Synchronizer token pattern, όλο μέσα στο module του D:
 
 Ελέγχουν επίσης ότι η κανονική υποβολή της φόρμας συνεχίζει να δουλεύει.
 
-Screenshots: `vulnerable_before.png`, `vulnerable_after.png`, `secure_before.png`, `secure_after.png`
-(βήματα στο [README](README.md)).
+Screenshots στον φάκελο [`screenshots/`](screenshots/). Η περιγραφή κάθε εικόνας είναι στο
+[README](README.md#screenshots).
 
 ## 7. Υπόλοιπα στοιχεία ασφάλειας του D
 
