@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Addresses · Admin · Student Auctions{% endblock %}
+{% block content %}
+<h1>Delivery addresses</h1>
+<p><a href="{{ url_for('profiles.admin_dashboard') }}">Back to dashboard</a></p>
+
+{% if addresses %}
+<table>
+    <thead>
+        <tr><th>User ID</th><th>Username</th><th>Address line</th><th>City</th><th>Postal code</th><th>Updated (UTC)</th></tr>
+    </thead>
+    <tbody>
+    {% for row in addresses %}
+        <tr>
+            <td>{{ row.user_id }}</td>
+            <td>{{ row.username }}</td>
+            <td>{{ row.line1 }}</td>
+            <td>{{ row.city }}</td>
+            <td>{{ row.postal_code }}</td>
+            <td>{{ row.updated_at }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No addresses saved.</p>
+{% endif %}
+{% endblock %}

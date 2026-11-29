@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Settings · Student Auctions{% endblock %}
+{% block content %}
+<h1>Delivery address</h1>
+
+{% if saved %}<p class="notice">Your address was saved.</p>{% endif %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<section>
+    <h2>Current address</h2>
+    {% if current %}
+        <p id="current-address">{{ current.line1 }}, {{ current.city }} {{ current.postal_code }}</p>
+        <p><small>Last updated: {{ current.updated_at }} UTC</small></p>
+    {% else %}
+        <p id="current-address">No address saved yet.</p>
+    {% endif %}
+</section>
+
+<section>
+    <h2>Change address</h2>
+    {# VULNERABLE (#4 CSRF): no anti-CSRF token in this form. #}
+    <form method="post" action="{{ url_for('profiles.update_address') }}">
+        <p>
+            <label for="line1">Address line</label><br>
+            <input id="line1" name="line1" maxlength="180" required value="{{ form.line1 if form else '' }}">
+        </p>
+        <p>
+            <label for="city">City</label><br>
+            <input id="city" name="city" maxlength="80" required value="{{ form.city if form else '' }}">
+        </p>
+        <p>
+            <label for="postal_code">Postal code</label><br>
+            <input id="postal_code" name="postal_code" maxlength="20" required value="{{ form.postal_code if form else '' }}">
+        </p>
+        <button type="submit">Save address</button>
+    </form>
+</section>
+{% endblock %}

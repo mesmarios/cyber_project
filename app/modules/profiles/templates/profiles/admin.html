@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Admin · Student Auctions{% endblock %}
+{% block content %}
+<h1>Admin dashboard</h1>
+<p><a href="{{ url_for('profiles.admin_addresses') }}">View delivery addresses</a></p>
+
+<h2>Summary</h2>
+<table>
+    <tr><th>Users</th><td>{{ counts.users }}</td></tr>
+    <tr><th>Admins</th><td>{{ counts.admins }}</td></tr>
+    <tr><th>Saved addresses</th><td>{{ counts.addresses }}</td></tr>
+    <tr><th>Auctions</th><td>{{ counts.auctions }}</td></tr>
+    <tr><th>Open auctions</th><td>{{ counts.open_auctions }}</td></tr>
+    <tr><th>Bids</th><td>{{ counts.bids }}</td></tr>
+</table>
+
+<h2>Accounts</h2>
+<table>
+    <thead>
+        <tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th><th>Active</th><th>Created (UTC)</th></tr>
+    </thead>
+    <tbody>
+    {% for user in users %}
+        <tr>
+            <td>{{ user.id }}</td>
+            <td>{{ user.username }}</td>
+            <td>{{ user.email }}</td>
+            <td>{{ user.role }}</td>
+            <td>{{ "yes" if user.is_active else "no" }}</td>
+            <td>{{ user.created_at }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
