@@ -289,6 +289,18 @@ def winner_address(auction_id):
 @bp.get("/profile/<int:user_id>/address")
 @login_required
 def profile_address(user_id):
+    # A user may read only their own address; an admin may read anyone's.
+    viewer_id = session["user_id"]
+    if user_id != viewer_id:
+        with get_db().cursor(DictCursor) as cursor:
+            cursor.execute(
+                "SELECT role FROM users WHERE id = %s AND is_active = TRUE",
+                (viewer_id,),
+            )
+            viewer = cursor.fetchone()
+        if viewer is None or viewer["role"] != "admin":
+            abort(403, description="You may only view your own address.")
+
     try:
         with get_db().cursor(DictCursor) as cursor:
             cursor.execute(
@@ -307,7 +319,7 @@ def profile_address(user_id):
         current_app.logger.exception("Could not load profile address")
         abort(503, description="The address is temporarily unavailable.")
 
-    # Intentionally vulnerable: authentication is required, but ownership is not checked.
+    # Ownership (or admin) was verified above before any address is returned.
     response = make_response(render_template("bids/profile_address.html", profile=profile))
     response.headers["Cache-Control"] = "private, no-store"
     return response

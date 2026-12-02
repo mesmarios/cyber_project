@@ -350,18 +350,23 @@ class BiddingTests(unittest.TestCase):
         self.assertIn("Paphos", page)
         self.assertIn("8010", page)
 
-    def test_profile_address_intentionally_allows_idor(self):
+    def test_profile_address_blocks_idor(self):
+        # An ordinary user may not read another user's address.
         response = self.signed_in_client(BUYER_ID).get("/profile/16/address")
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 403)
         page = response.get_data(as_text=True)
-        self.assertIn("maria (ID 16)", page)
-        self.assertIn("20 Example Street", page)
-        self.assertIn("Limassol", page)
-        self.assertIn("3010", page)
-        self.assertNotIn("25 Example Street", page)
+        self.assertNotIn("20 Example Street", page)
+        self.assertNotIn("Limassol", page)
+
+    def test_admin_may_read_another_users_address(self):
+        response = self.signed_in_client(ADMIN_ID).get("/profile/16/address")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("20 Example Street", response.get_data(as_text=True))
 
     def test_profile_address_returns_404_for_missing_record(self):
-        response = self.signed_in_client(BUYER_ID).get("/profile/999999/address")
+        # Checked as admin, who is allowed through the ownership gate, so the
+        # missing-record (404) branch is exercised rather than the 403 gate.
+        response = self.signed_in_client(ADMIN_ID).get("/profile/999999/address")
         self.assertEqual(response.status_code, 404)
         self.assertIn("Address not found", response.get_data(as_text=True))
 

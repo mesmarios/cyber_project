@@ -118,16 +118,17 @@ def list_auctions():
         "SELECT id, title, starting_price, status, ends_at "
         "FROM auctions WHERE is_public = TRUE"
     )
+    params = []
     if q:
-        # INTENTIONALLY VULNERABLE (#1 SQL Injection): the search term is
-        # concatenated as text, so a crafted query can bypass is_public and
-        # expose PRIVATE_DEMO_01. The secure version uses a parameter instead.
-        sql += " AND title LIKE '%" + q + "%'"
+        # The search term is bound as a parameter, so it is always treated as
+        # data and can never change the structure of the query.
+        sql += " AND title LIKE %s"
+        params.append("%" + q + "%")
     sql += " ORDER BY created_at DESC, id DESC"
 
     try:
         with get_db().cursor(DictCursor) as cursor:
-            cursor.execute(sql)
+            cursor.execute(sql, params)
             auctions = cursor.fetchall()
     except ProgrammingError as error:
         # Malformed demo input must not expose SQL or a database traceback.

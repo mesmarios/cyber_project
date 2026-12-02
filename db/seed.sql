@@ -1,5 +1,5 @@
 
--- Student Auctions - Vulnerable Demo Data
+-- Student Auctions - Secure Demo Data
 -- MariaDB 11.4
 -- All information is fictional.
 -- Password for all demo accounts: Student123!
@@ -21,28 +21,29 @@ VALUES
 ('20260020', 'Sofia Demo', 'sofia@students.example.edu', 1);
 
 -- 2. Users
--- Vulnerable: SHA-1 without salt
--- SHA1("Student123!") =
--- 6b018bfa7a54ddd1bf8f6a1bdaeb107056506873
+-- Secure: Argon2id, unique random salt per account.
+-- Every hash below is Argon2id("Student123!") with a different salt, so no two
+-- accounts share a digest and the hashes cannot be cracked with a fast,
+-- unsalted lookup.
 
 INSERT INTO users
 (id, student_id, username, email, password_hash,
  role, is_active, created_at)
 VALUES
 (1, '20260001', 'admin', 'admin@students.example.edu',
- '6b018bfa7a54ddd1bf8f6a1bdaeb107056506873',
+ '$argon2id$v=19$m=65536,t=3,p=4$W1Kh72LNef0xqmx+opXMwA$FBcrLRJr4KMhF3NU/5syyxJ8UOlqu/nepR09iPkOf6I',
  'admin', 1, '2026-11-01 09:00:00'),
 
 (15, '20260015', 'giorgos', 'giorgos@students.example.edu',
- '6b018bfa7a54ddd1bf8f6a1bdaeb107056506873',
+ '$argon2id$v=19$m=65536,t=3,p=4$9onW2Abl5dpsIUtdiIgJ+Q$SNgDglTT3TiZZ7sO/io/DLq0dBcC6KflCmrdaqIVhf4',
  'user', 1, '2026-11-01 09:10:00'),
 
 (16, '20260016', 'maria', 'maria@students.example.edu',
- '6b018bfa7a54ddd1bf8f6a1bdaeb107056506873',
+ '$argon2id$v=19$m=65536,t=3,p=4$fFsZp+syO76nA+R/qd5IIg$M8YR31fGHiARvN1AhLAdM0Rk0V+qv0vpAKZfkUc4PFA',
  'user', 1, '2026-11-01 09:20:00'),
 
 (17, '20260017', 'andreas', 'andreas@students.example.edu',
- '6b018bfa7a54ddd1bf8f6a1bdaeb107056506873',
+ '$argon2id$v=19$m=65536,t=3,p=4$ZU7T/pKBwIEGDQpYZMzZeA$LFbahft3wOq1YErWYDw0BnjdisYjDrVnB6HdcmWADPs',
  'user', 1, '2026-11-01 09:30:00');
 
 -- 3. Delivery Addresses

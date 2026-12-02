@@ -8,6 +8,7 @@ from app.core.database import get_db
 GIORGOS_ID = 15
 ADMIN_ID = 1
 SEED_ADDRESS = ("25 Example Street", "Paphos", "8010")
+TEST_CSRF_TOKEN = "profiles-test-token"
 
 
 class ProfilesTests(unittest.TestCase):
@@ -20,6 +21,7 @@ class ProfilesTests(unittest.TestCase):
         client = self.app.test_client()
         with client.session_transaction() as session:
             session["user_id"] = user_id
+            session["profiles_csrf_token"] = TEST_CSRF_TOKEN
         return client
 
     def restore_seed_address(self):
@@ -53,10 +55,11 @@ class ProfilesTests(unittest.TestCase):
     def test_address_update_uses_session_identity(self):
         self.addCleanup(self.restore_seed_address)
         client = self.signed_in_client(GIORGOS_ID)
-        # No CSRF token is sent: the vulnerable form still accepts the update.
+        # A valid CSRF token accompanies the legitimate form submission.
         response = client.post(
             "/settings/address",
             data={
+                "csrf_token": TEST_CSRF_TOKEN,
                 "line1": "7 Updated Lane",
                 "city": "Larnaca",
                 "postal_code": "6000",
@@ -84,9 +87,29 @@ class ProfilesTests(unittest.TestCase):
     def test_address_update_rejects_invalid_input(self):
         response = self.signed_in_client(GIORGOS_ID).post(
             "/settings/address",
-            data={"line1": "", "city": "Paphos", "postal_code": "8010"},
+            data={
+                "csrf_token": TEST_CSRF_TOKEN,
+                "line1": "",
+                "city": "Paphos",
+                "postal_code": "8010",
+            },
         )
         self.assertEqual(response.status_code, 400)
+
+    def test_forged_post_without_csrf_token_is_rejected(self):
+        self.addCleanup(self.restore_seed_address)
+        # A cross-site request cannot read the token, so it is omitted here.
+        response = self.signed_in_client(GIORGOS_ID).post(
+            "/settings/address",
+            data={"line1": "FORGED", "city": "Attacker City", "postal_code": "9999"},
+        )
+        self.assertEqual(response.status_code, 403)
+        with self.app.app_context():
+            with get_db().cursor() as cursor:
+                cursor.execute(
+                    "SELECT line1 FROM addresses WHERE user_id = %s", (GIORGOS_ID,)
+                )
+                self.assertEqual(cursor.fetchone()[0], "25 Example Street")
 
     def test_admin_can_access_admin_routes(self):
         admin = self.signed_in_client(ADMIN_ID)

@@ -1,7 +1,8 @@
 """Read-only integration tests against the local MariaDB demo seed.
 
 Compatible with pytest; also runnable with standard-library unittest.
-Vulnerable-stage assertions must be revised when the secure fix is introduced.
+These assertions target the secure edition: the search is parameterized, so
+injection payloads are matched literally and cannot expose private records.
 """
 
 import unittest
@@ -59,19 +60,24 @@ class AuctionSearchTests(unittest.TestCase):
         self.assertNotIn("<script>", html)
         self.assertIn("&lt;script&gt;", html)
 
-    def test_malformed_quote_returns_400_without_sql_details(self):
+    def test_lone_quote_is_treated_as_literal_text(self):
+        # With a parameterized query a single quote is just data, so the search
+        # runs normally (no SQL error, no private record, no SQL leak).
         response, html = self.search("'")
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("The search could not be processed", html)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("No auctions found.", html)
+        self.assertNotIn('data-auction-id="103"', html)
         self.assertNotIn("SELECT", html)
         self.assertNotIn("Traceback", html)
 
-    def test_vulnerable_sqli_exposes_private_demo(self):
-        # MariaDB's # comment remains valid after the search trims whitespace.
+    def test_sqli_payload_no_longer_exposes_private_demo(self):
+        # The former injection is now matched literally against the title, so it
+        # cannot bypass is_public and the private record stays hidden.
         response, html = self.search("' OR 1=1 #")
         self.assertEqual(response.status_code, 200)
-        self.assertIn('data-auction-id="103"', html)
-        self.assertIn("PRIVATE_DEMO_01", html)
+        self.assertNotIn('data-auction-id="103"', html)
+        self.assertNotIn("PRIVATE_DEMO_01", html)
+        self.assertIn("No auctions found.", html)
 
 
 if __name__ == "__main__":

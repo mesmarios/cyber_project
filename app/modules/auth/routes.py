@@ -1,4 +1,5 @@
-import hashlib
+from argon2 import PasswordHasher
+from argon2.exceptions import Argon2Error
 
 from flask import (
     Blueprint,
@@ -17,15 +18,25 @@ from app.core.security import login_required
 bp = Blueprint("auth", __name__, template_folder="templates")
 
 
-def hash_password(password):
-    """Hash a password for storage and comparison.
+_password_hasher = PasswordHasher()
 
-    INTENTIONALLY VULNERABLE (#1 Weak Password Hashing): passwords are hashed
-    with a single, unsalted SHA-1 pass. SHA-1 is fast and unsalted, so these
-    digests are trivial to crack with rainbow tables or brute force. The secure
-    version replaces this with a salted, slow password hash (e.g. Argon2).
+
+def hash_password(password):
+    """Hash a password for storage using Argon2id with a unique random salt.
+
+    Argon2id is slow and memory-hard, and each hash embeds its own random salt,
+    so identical passwords produce different digests and offline cracking is
+    far more expensive than with a fast, unsalted hash.
     """
-    return hashlib.sha1(password.encode("utf-8")).hexdigest()
+    return _password_hasher.hash(password)
+
+
+def verify_password(stored_hash, password):
+    """Return True when the password matches the stored Argon2id hash."""
+    try:
+        return _password_hasher.verify(stored_hash, password)
+    except Argon2Error:
+        return False
 
 
 # ---------------------------------------------------------------------------
@@ -133,8 +144,8 @@ def login():
 
     if user is None or not user["is_active"]:
         return render_template("auth/login.html", error=error), 401
-    # Compare against the stored (unsalted SHA-1) digest.
-    if user["password_hash"] != hash_password(password):
+    # Verify the password against the stored Argon2id hash.
+    if not verify_password(user["password_hash"], password):
         return render_template("auth/login.html", error=error), 401
 
     session.clear()

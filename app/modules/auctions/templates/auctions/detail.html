@@ -120,11 +120,9 @@
         {% endif %}
 
         <div class="description">
-            {# INTENTIONALLY VULNERABLE (#3 Stored XSS): the description is
-               rendered as raw HTML with |safe, so stored <script> runs in the
-               viewer's browser. The secure version drops |safe and lets Jinja
-               escape the text. #}
-            {{ auction.description|safe }}
+            {# The description is rendered as text. Jinja auto-escaping turns any
+               stored HTML into harmless characters, so it is shown, not run. #}
+            {{ auction.description }}
         </div>
 
         <div class="actions">
