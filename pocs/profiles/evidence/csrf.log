@@ -1,0 +1,10 @@
+# captured 2026-12-02T15:36:20Z against vulnerable edition (local, fictional data)
+
+== PoC #5 Cross-Site Request Forgery ==
+Target: http://127.0.0.1:5000/settings/address   (attacker origin: http://127.0.0.1:8081)
+[1] Victim 'giorgos' logs in to the app (normal session) ...
+[2] Forged cross-site POST (victim cookie, attacker Origin, NO token) ...
+    forged POST returned HTTP 302
+[3] Reading the victim's address back ...
+RESULT: VULNERABLE — the forged request changed the address to 'FORGED_BY_CSRF'.
+[*] Restoring 'giorgos' address to: 25 Example Street, Paphos, 8010

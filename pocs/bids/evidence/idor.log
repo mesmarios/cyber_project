@@ -1,0 +1,8 @@
+# captured 2026-12-02T15:36:20Z against vulnerable edition (local, fictional data)
+
+== PoC #2 Broken Access Control / IDOR ==
+Target: http://127.0.0.1:5000/profile/16/address
+[1] Logging in as ordinary user 'giorgos' ...
+[2] Requesting another user's address (id 16) ...
+    HTTP 200
+RESULT: VULNERABLE — 'giorgos' read user 16's address ('Limassol' leaked).

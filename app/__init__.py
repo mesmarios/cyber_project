@@ -1,4 +1,5 @@
 import os
+import secrets
 
 from flask import Flask, redirect
 from pymysql import MySQLError
@@ -13,8 +14,14 @@ from .modules.profiles.routes import bp as profiles
 
 def create_app():
     app = Flask(__name__)
+    # Use the operator-provided secret when one is set, otherwise generate a
+    # fresh random key at startup. This lets `docker compose up` work on a clean
+    # checkout with no manual steps, while still letting us pin our own secret
+    # via FLASK_SECRET_KEY. No shared secret is ever hard-coded; an unset or
+    # empty value just means per-container random sessions.
+    secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
     app.config.from_mapping(
-        SECRET_KEY=os.environ["FLASK_SECRET_KEY"],
+        SECRET_KEY=secret_key,
         SESSION_COOKIE_NAME=os.environ.get(
             "FLASK_SESSION_COOKIE_NAME", "student_auctions_session"
         ),

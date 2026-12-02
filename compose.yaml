@@ -3,11 +3,13 @@ services:
   db:
     image: mariadb:11.4
 
+    # Demo-only credentials. Defaults let a clean checkout start with just
+    # `docker compose up`; override any of them in .env if you want your own.
     environment:
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
-      MARIADB_DATABASE: ${DB_NAME:?Set DB_NAME in .env}
-      MARIADB_USER: ${DB_USER:?Set DB_USER in .env}
-      MARIADB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root123}
+      MARIADB_DATABASE: ${DB_NAME:-student_auctions}
+      MARIADB_USER: ${DB_USER:-student_app}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-student123}
 
     volumes:
       - mariadb_data:/var/lib/mysql
@@ -31,14 +33,27 @@ services:
     environment:
       DB_HOST: db
       DB_PORT: "3306"
-      DB_NAME: ${DB_NAME:?Set DB_NAME in .env}
-      DB_USER: ${DB_USER:?Set DB_USER in .env}
-      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
-      FLASK_SECRET_KEY: ${FLASK_SECRET_KEY:?Set FLASK_SECRET_KEY in .env}
+      DB_NAME: ${DB_NAME:-student_auctions}
+      DB_USER: ${DB_USER:-student_app}
+      DB_PASSWORD: ${DB_PASSWORD:-student123}
+      # Optional: if empty/unset the app generates a random key at startup.
+      FLASK_SECRET_KEY: ${FLASK_SECRET_KEY:-}
 
     depends_on:
       db:
         condition: service_healthy
+
+  # Attacker-controlled origin for the CSRF PoC. Serves the pocs/ tree over a
+  # DIFFERENT port (= different origin) from the app, on loopback only. It only
+  # exposes static demo HTML; it never touches the app or the database.
+  poc:
+    image: python:3.12-slim-bookworm
+    working_dir: /pocs
+    command: ["python", "-m", "http.server", "8081", "--bind", "0.0.0.0"]
+    volumes:
+      - ./pocs:/pocs:ro
+    ports:
+      - "127.0.0.1:${POC_PORT:-8081}:8081"
 
 volumes:
   mariadb_data:

