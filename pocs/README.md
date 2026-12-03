@@ -40,9 +40,6 @@ pocs/profiles/csrf.sh
 το χρησιμοποιεί μόνο το `weak_hash.sh` για `docker exec`), `POC_ORIGIN` (default
 `http://127.0.0.1:8081`).
 
-Για τη δοκιμή στην ασφαλή έκδοση (επόμενο στάδιο), τρέξε τα **ίδια** scripts με
-`BASE_URL=http://127.0.0.1:5001` και `COMPOSE_PROJECT=student-auctions-secure`.
-
 ## Αποδεικτικά στοιχεία
 
 Στον φάκελο `evidence/` κάθε module υπάρχουν τα captured logs (`*.log`) και

@@ -1,8 +1,8 @@
 # Student Auctions (CSE423)
 
 Μικρή πλατφόρμα φοιτητικών δημοπρασιών σε **Flask + MariaDB**, πακεταρισμένη με
-**Docker Compose**. Παραδίδεται σε δύο εκδόσεις: μια **ευάλωτη** (vulnerable) με
-πέντε σκόπιμες ευπάθειες και μια **ασφαλή** (secure). Οι λειτουργίες της
+**Docker Compose**. Αυτό το branch παραδίδει την **ευάλωτη** (vulnerable) έκδοση
+με πέντε σκόπιμες ευπάθειες. Οι λειτουργίες της
 εφαρμογής (registration, login/logout, sessions, δημοπρασίες, αναζήτηση,
 προσφορές, διευθύνσεις, ρόλοι user/admin) είναι υλοποιημένες· τα συμφωνημένα
 URLs περιγράφονται στο [API contract](contracts/api.md).
@@ -13,6 +13,7 @@ URLs περιγράφονται στο [API contract](contracts/api.md).
 ## Προαπαιτούμενα
 
 - Docker Engine και Docker Compose v2 (`docker compose`, όχι `docker-compose`).
+- Ο Docker daemon να τρέχει — άνοιξε το **Docker Desktop** πριν τις εντολές.
 - Ελεύθερη τοπική θύρα `5000`. Η MariaDB **δεν** δημοσιεύει θύρα στον host.
 
 ## Γρήγορη εκκίνηση (καθαρό clone)
@@ -119,17 +120,3 @@ docker compose -p student-auctions-initial down
 docker compose -p student-auctions-initial down -v
 docker compose -p student-auctions-initial up --build -d
 ```
-
-## Δεύτερη, ανεξάρτητη εκκίνηση (secure edition)
-
-Η ασφαλής έκδοση τρέχει ως ξεχωριστό project, με δικό της volume, όνομα cookie
-και θύρα (`5001` από προεπιλογή). Μπορεί να τρέχει παράλληλα με την ευάλωτη.
-Απαιτεί έκδοση Compose που υποστηρίζει το `!override` του `compose.secure.yaml`.
-
-```sh
-docker compose -p student-auctions-secure -f compose.yaml -f compose.secure.yaml up --build -d
-curl -i --retry 5 --retry-connrefused http://127.0.0.1:5001/health
-```
-
-> Στο τρέχον στάδιο και οι δύο εκδόσεις φορτώνουν το ίδιο demo seed με SHA-1. Το
-> χωριστό secure seed και οι διορθώσεις των ευπαθειών είναι επόμενο στάδιο.
