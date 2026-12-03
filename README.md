@@ -14,6 +14,7 @@
 ## Προαπαιτούμενα
 
 - Docker Engine και Docker Compose v2 (`docker compose`, όχι `docker-compose`).
+- Ο Docker daemon να τρέχει — άνοιξε το **Docker Desktop** πριν τις εντολές.
 - Ελεύθερες τοπικές θύρες `5000` (web) και `8081` (attacker origin του CSRF PoC).
   Η MariaDB **δεν** δημοσιεύει θύρα στον host.
 
@@ -48,9 +49,14 @@ Flask secret στην εκκίνηση, οπότε δεν απαιτείται `
 
 ## Έλεγχος υγείας
 
-```sh
-curl -i --retry 5 --retry-connrefused http://127.0.0.1:5000/health
-```
+- **macOS/Linux:**
+  ```sh
+  curl -i --retry 5 --retry-connrefused http://127.0.0.1:5000/health
+  ```
+- **Windows / PowerShell:**
+  ```powershell
+  curl.exe -i --retry 5 --retry-connrefused http://127.0.0.1:5000/health
+  ```
 
 Αναμένεται `HTTP 200` με σώμα `{"status":"ok"}`. Αν η βάση δεν είναι διαθέσιμη,
 επιστρέφεται `503` με `{"status":"unavailable"}`.
