@@ -12,6 +12,8 @@
     {% endif %}
 
     <form method="post" action="{{ url_for('profiles.update_address') }}" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
         <label for="line1">Address line</label>
         <input id="line1" name="line1" maxlength="180"
                value="{{ address.line1 if address else '' }}" required>

@@ -1,8 +1,11 @@
-# captured 2026-12-02T15:36:20Z against vulnerable edition (local, fictional data)
+# captured 2026-12-03T12:37:05Z against SECURE edition (local, fictional data)
+# command: pocs/bids/idor.sh
 
 == PoC #2 Broken Access Control / IDOR ==
 Target: http://127.0.0.1:5000/profile/16/address
 [1] Logging in as ordinary user 'giorgos' ...
 [2] Requesting another user's address (id 16) ...
-    HTTP 200
-RESULT: VULNERABLE — 'giorgos' read user 16's address ('Limassol' leaked).
+    HTTP 404
+RESULT: NOT VULNERABLE — access denied / no leak (secure edition).
+
+# exit code: 1 (1 = NOT VULNERABLE, as required for the secure edition)

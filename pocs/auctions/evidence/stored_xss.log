@@ -1,10 +1,12 @@
-# captured 2026-12-02T15:36:20Z against vulnerable edition (local, fictional data)
+# captured 2026-12-03T12:37:05Z against SECURE edition (local, fictional data)
+# command: pocs/auctions/stored_xss.sh
 
 == PoC #3 Stored XSS ==
 Target: http://127.0.0.1:5000/auctions/101
 [1] Logging in as andreas ...
 [2] Storing XSS payload as the description ...
 [3] Fetching the detail page as a viewer ...
-RESULT: VULNERABLE — the payload is served as raw, executable HTML.
-        A real browser runs the onload handler and injects 'STORED_XSS_EXECUTED'.
+RESULT: NOT VULNERABLE — the payload is HTML-escaped and shown as text (secure).
 [*] Restoring original description of auction 101 ...
+
+# exit code: 1 (1 = NOT VULNERABLE, as required for the secure edition)

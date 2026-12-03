@@ -67,6 +67,7 @@
         border-top: 1px solid #edf0f5;
         line-height: 1.7;
         overflow-wrap: anywhere;
+        white-space: pre-wrap;
     }
 
     .actions {
@@ -120,11 +121,12 @@
         {% endif %}
 
         <div class="description">
-            {# INTENTIONALLY VULNERABLE (#3 Stored XSS): the description is
-               rendered as raw HTML with |safe, so stored <script> runs in the
-               viewer's browser. The secure version drops |safe and lets Jinja
-               escape the text. #}
-            {{ auction.description|safe }}
+            {# SECURE (#3 Stored XSS): the |safe filter is gone, so Jinja's
+               autoescaping turns the stored description into inert text. Any
+               <script> or event-handler payload is rendered as characters, not
+               executed. Multi-line descriptions still display correctly thanks
+               to `white-space: pre-wrap` on this block. #}
+            {{ auction.description }}
         </div>
 
         <div class="actions">

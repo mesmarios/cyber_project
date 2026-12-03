@@ -11,7 +11,7 @@ from flask import (
     session,
     url_for,
 )
-from pymysql import MySQLError, ProgrammingError
+from pymysql import MySQLError
 from pymysql.cursors import DictCursor
 
 from app.core.database import get_db
@@ -118,27 +118,19 @@ def list_auctions():
         "SELECT id, title, starting_price, status, ends_at "
         "FROM auctions WHERE is_public = TRUE"
     )
+    params = []
     if q:
-        # INTENTIONALLY VULNERABLE (#1 SQL Injection): the search term is
-        # concatenated as text, so a crafted query can bypass is_public and
-        # expose PRIVATE_DEMO_01. The secure version uses a parameter instead.
-        sql += " AND title LIKE '%" + q + "%'"
+        # SECURE (#2 SQL Injection): the search term travels as a bound
+        # parameter, never as SQL text. The database treats it purely as data,
+        # so it can no longer break out of the string literal to bypass
+        # is_public. Ordinary partial-title search still works unchanged.
+        sql += " AND title LIKE %s"
+        params.append("%" + q + "%")
     sql += " ORDER BY created_at DESC, id DESC"
 
-    try:
-        with get_db().cursor(DictCursor) as cursor:
-            cursor.execute(sql)
-            auctions = cursor.fetchall()
-    except ProgrammingError as error:
-        # Malformed demo input must not expose SQL or a database traceback.
-        if error.args[0] != 1064:
-            raise
-        return render_template(
-            "auctions/list.html",
-            auctions=[],
-            q=q,
-            error="The search could not be processed. Please change your search.",
-        ), 400
+    with get_db().cursor(DictCursor) as cursor:
+        cursor.execute(sql, params)
+        auctions = cursor.fetchall()
 
     return render_template("auctions/list.html", auctions=auctions, q=q)
 

@@ -1,6 +1,5 @@
 """Integration tests for authentication against the local MariaDB demo seed."""
 
-import hashlib
 import unittest
 
 from app import create_app
@@ -44,7 +43,9 @@ class AuthTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.location, "/login")
 
-        # The stored hash is the intentional unsalted SHA-1 of the password.
+        # The stored hash is a salted Argon2id digest (PHC string), never the
+        # plaintext or a fast unsalted hash. It must verify the real password
+        # and reject a wrong one.
         with self.app.app_context():
             with get_db().cursor() as cursor:
                 cursor.execute(
@@ -53,9 +54,14 @@ class AuthTests(unittest.TestCase):
                 )
                 row = cursor.fetchone()
         self.assertIsNotNone(row)
-        self.assertEqual(
-            row[0], hashlib.sha1(DEMO_PASSWORD.encode()).hexdigest()
-        )
+        stored_hash = row[0]
+        self.assertTrue(stored_hash.startswith("$argon2id$"))
+        self.assertNotIn(DEMO_PASSWORD, stored_hash)
+
+        from app.modules.auth.routes import verify_password
+
+        self.assertTrue(verify_password(stored_hash, DEMO_PASSWORD))
+        self.assertFalse(verify_password(stored_hash, "wrong-password"))
         self.assertEqual(row[1], "user")
 
     def test_duplicate_student_id_is_rejected(self):

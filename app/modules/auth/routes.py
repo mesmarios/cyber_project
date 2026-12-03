@@ -1,5 +1,5 @@
-import hashlib
-
+from argon2 import PasswordHasher
+from argon2.exceptions import Argon2Error, VerifyMismatchError
 from flask import (
     Blueprint,
     redirect,
@@ -16,16 +16,34 @@ from app.core.security import login_required
 
 bp = Blueprint("auth", __name__, template_folder="templates")
 
+# SECURE (#1 Insecure Password Storage): one shared Argon2id hasher with the
+# library defaults (Argon2id, memory=64 MiB, time=3, parallelism=4). Argon2id
+# is a slow, memory-hard algorithm and every hash embeds its own random salt,
+# so identical passwords produce different digests and offline cracking is far
+# more expensive than the old unsalted SHA-1.
+_hasher = PasswordHasher()
+
+# A throwaway digest used to keep the "unknown username" path spending roughly
+# the same time as a real verification, so response timing does not reveal
+# whether a username exists.
+_DUMMY_HASH = _hasher.hash("dummy-password-for-constant-time")
+
 
 def hash_password(password):
-    """Hash a password for storage and comparison.
+    """Return a salted Argon2id digest suitable for storage."""
+    return _hasher.hash(password)
 
-    INTENTIONALLY VULNERABLE (#1 Weak Password Hashing): passwords are hashed
-    with a single, unsalted SHA-1 pass. SHA-1 is fast and unsalted, so these
-    digests are trivial to crack with rainbow tables or brute force. The secure
-    version replaces this with a salted, slow password hash (e.g. Argon2).
+
+def verify_password(stored_hash, password):
+    """Return True only if ``password`` matches the stored Argon2id digest.
+
+    The algorithm parameters are read from the stored hash itself, so changing
+    the hasher's settings later never breaks verification of existing accounts.
     """
-    return hashlib.sha1(password.encode("utf-8")).hexdigest()
+    try:
+        return _hasher.verify(stored_hash, password)
+    except (VerifyMismatchError, Argon2Error):
+        return False
 
 
 # ---------------------------------------------------------------------------
@@ -132,9 +150,12 @@ def login():
         user = cursor.fetchone()
 
     if user is None or not user["is_active"]:
+        # Verify against a dummy hash so this branch costs about as much as a
+        # real check and does not become a username-enumeration timing oracle.
+        verify_password(_DUMMY_HASH, password)
         return render_template("auth/login.html", error=error), 401
-    # Compare against the stored (unsalted SHA-1) digest.
-    if user["password_hash"] != hash_password(password):
+    # Verify against the stored salted Argon2id digest.
+    if not verify_password(user["password_hash"], password):
         return render_template("auth/login.html", error=error), 401
 
     session.clear()

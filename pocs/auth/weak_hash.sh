@@ -7,7 +7,7 @@
 # leak) cracks the fast, unsalted SHA-1 digests offline with a tiny dictionary.
 set -u
 BASE_URL="${BASE_URL:-http://127.0.0.1:5000}"
-PROJECT="${COMPOSE_PROJECT:-student-auctions-initial}"
+PROJECT="${COMPOSE_PROJECT:-student-auctions-secure}"
 TARGET_USER="${HASH_USER:-giorgos}"
 # Small offline candidate list (documented, bounded PoC).
 CANDIDATES=("password" "123456" "letmein" "Student123!" "admin123" "qwerty")

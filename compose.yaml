@@ -1,3 +1,9 @@
+# Student Auctions — SECURE edition.
+# One self-contained stack (web + database + attacker origin for the CSRF PoC)
+# that the evaluator starts with a single `docker compose up --build`.
+# No extra software beyond Docker is required and the database is seeded
+# automatically on first start.
+name: student-auctions-secure
 
 services:
   db:

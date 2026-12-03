@@ -289,8 +289,24 @@ def winner_address(auction_id):
 @bp.get("/profile/<int:user_id>/address")
 @login_required
 def profile_address(user_id):
+    viewer_id = session["user_id"]
     try:
         with get_db().cursor(DictCursor) as cursor:
+            # SECURE (#4 Broken Access Control / IDOR): being logged in is not
+            # enough. A viewer may read only their OWN address, unless they are
+            # an admin. The ownership check happens on the server from the
+            # session identity, never from the URL id. Any other id returns the
+            # same 404 as a missing record, so the endpoint cannot be used to
+            # enumerate which users have an address.
+            if viewer_id != user_id:
+                cursor.execute(
+                    "SELECT role FROM users WHERE id = %s AND is_active = TRUE",
+                    (viewer_id,),
+                )
+                viewer = cursor.fetchone()
+                if viewer is None or viewer["role"] != "admin":
+                    abort(404, description="Address not found.")
+
             cursor.execute(
                 """
                 SELECT users.id, users.username,
@@ -307,7 +323,6 @@ def profile_address(user_id):
         current_app.logger.exception("Could not load profile address")
         abort(503, description="The address is temporarily unavailable.")
 
-    # Intentionally vulnerable: authentication is required, but ownership is not checked.
     response = make_response(render_template("bids/profile_address.html", profile=profile))
     response.headers["Cache-Control"] = "private, no-store"
     return response

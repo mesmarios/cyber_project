@@ -1,14 +1,14 @@
-# captured 2026-12-02T15:36:20Z against vulnerable edition (local, fictional data)
+# captured 2026-12-03T12:37:05Z against SECURE edition (local, fictional data)
+# command: pocs/auth/weak_hash.sh
 
 == PoC Insecure Password Storage (unsalted SHA-1) ==
 [1] Dumping users.password_hash from the local lab DB ...
-    admin	6b018bfa7a54ddd1bf8f6a1bdaeb107056506873
-    giorgos	6b018bfa7a54ddd1bf8f6a1bdaeb107056506873
-    maria	6b018bfa7a54ddd1bf8f6a1bdaeb107056506873
-    andreas	6b018bfa7a54ddd1bf8f6a1bdaeb107056506873
-[2] Target 'giorgos' stored hash: 6b018bfa7a54ddd1bf8f6a1bdaeb107056506873
-[3] Trying 6 candidate passwords offline ...
-    CRACKED: 'giorgos' password = 'Student123!'  (SHA1 matches stored digest)
-[4] Confirming the cracked password logs in ...
-    login flow HTTP 200 (302/200 = accepted)
-RESULT: VULNERABLE — unsalted SHA-1 let a tiny offline dictionary recover the password.
+    admin	$argon2id$v=19$m=65536,t=3,p=4$i2kA5lVWtbDh7WLyHDP5OQ$QJ3V2g2deRKEDFuIUz+Z9yhy9z6tSCbtVEgrg/SfAOc
+    giorgos	$argon2id$v=19$m=65536,t=3,p=4$C6NIaTAtIv7BZVHXyt9+ww$A9yJPEZNw0FPeLZFIGOTQ8xhV2Wf7xgh7mxdevTprjw
+    maria	$argon2id$v=19$m=65536,t=3,p=4$QYkCSypdvPZ6vm8aeVdCOw$thMVscMZC9ln8933qfV0Z69yNNdRQUa0bI8RF5wd95A
+    andreas	$argon2id$v=19$m=65536,t=3,p=4$HNZ8m/diIKWzBcoIsxVevg$et5meuWbCWk1FJTLWGqNSxx4ITmx26/xSmzfjwAnSPM
+[2] Target 'giorgos' stored hash: $argon2id$v=19$m=65536,t=3,p=4$C6NIaTAtIv7BZVHXyt9+ww$A9yJPEZNw0FPeLZFIGOTQ8xhV2Wf7xgh7mxdevTprjw
+RESULT: NOT VULNERABLE — stored hash is not unsalted SHA-1 (secure edition).
+        A bounded offline SHA-1 dictionary cannot recover the password.
+
+# exit code: 1 (1 = NOT VULNERABLE, as required for the secure edition)

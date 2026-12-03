@@ -1,5 +1,8 @@
+from secrets import compare_digest, token_urlsafe
+
 from flask import (
     Blueprint,
+    abort,
     redirect,
     render_template,
     request,
@@ -15,6 +18,26 @@ from app.core.security import admin_required, login_required
 bp = Blueprint("profiles", __name__, template_folder="templates")
 
 
+def get_address_csrf_token():
+    """Return this session's address-form CSRF token, creating one on demand."""
+    token = session.get("address_csrf_token")
+    if token is None:
+        token = token_urlsafe()
+        session["address_csrf_token"] = token
+    return token
+
+
+def check_address_csrf():
+    # SECURE (#5 CSRF): the update only proceeds when the request carries the
+    # unguessable, per-session token that was embedded in the server-rendered
+    # settings form. A cross-site page holds the victim's session cookie but
+    # cannot read this token, so a forged POST is rejected.
+    expected = session.get("address_csrf_token")
+    submitted = request.form.get("csrf_token", "")
+    if not expected or not compare_digest(expected.encode(), submitted.encode()):
+        abort(400, description="Open the settings page and submit the form again.")
+
+
 # ---------------------------------------------------------------------------
 # Settings: view and update the current user's single delivery address
 # ---------------------------------------------------------------------------
@@ -28,16 +51,18 @@ def settings():
             (session["user_id"],),
         )
         address = cursor.fetchone()
-    return render_template("profiles/settings.html", address=address)
+    return render_template(
+        "profiles/settings.html",
+        address=address,
+        csrf_token=get_address_csrf_token(),
+    )
 
 
 @bp.post("/settings/address")
 @login_required
 def update_address():
-    # INTENTIONALLY VULNERABLE (#5 CSRF): this state-changing POST requires a
-    # logged-in session but no anti-CSRF token, so another site can forge the
-    # request using the victim's cookie. The secure version adds a per-session
-    # CSRF token that must be submitted with this form.
+    check_address_csrf()
+
     line1 = request.form.get("line1", "").strip()
     city = request.form.get("city", "").strip()
     postal_code = request.form.get("postal_code", "").strip()
@@ -53,7 +78,10 @@ def update_address():
     if error is not None:
         address = {"line1": line1, "city": city, "postal_code": postal_code}
         return render_template(
-            "profiles/settings.html", address=address, error=error
+            "profiles/settings.html",
+            address=address,
+            error=error,
+            csrf_token=get_address_csrf_token(),
         ), 400
 
     # The address always belongs to the authenticated session user, never to a
